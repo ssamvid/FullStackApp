@@ -8,16 +8,51 @@ use Illuminate\Http\Request;
 class StudentController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Display the student page.
      */
     public function index()
     {
-        $students = Student::all();
-        return view('student.list', compact('students'));
+        return view('student.list');
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Load student data with search and pagination.
+     */
+    public function data(Request $request)
+    {
+        $search = $request->query('search', '');
+
+        $page = max(1, (int) $request->query('page', 1));
+
+        $perPage = 10;
+
+        $query = Student::query();
+
+        if ($search !== '') {
+            $query->where('name', 'like', '%' . $search . '%');
+        }
+
+        $totalStudents = $query->count();
+
+        $lastPage = max(1, (int) ceil($totalStudents / $perPage));
+
+        $page = min($page, $lastPage);
+
+        $students = $query
+            ->latest()
+            ->skip(($page - 1) * $perPage)
+            ->take($perPage)
+            ->get();
+
+        return response()->json([
+            'students' => $students,
+            'current_page' => $page,
+            'last_page' => $lastPage,
+        ]);
+    }
+
+    /**
+     * Show the form for creating a new student.
      */
     public function create()
     {
@@ -25,7 +60,7 @@ class StudentController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Store a newly created student.
      */
     public function store(Request $request)
     {
@@ -38,11 +73,13 @@ class StudentController extends Controller
 
         Student::create($validated);
 
-        return redirect()->route('students.index')->with('success', 'Student added successfully.');
+        return redirect()
+            ->route('students.index')
+            ->with('success', 'Student added successfully.');
     }
 
     /**
-     * Display the specified resource.
+     * Display the specified student.
      */
     public function show(Student $student)
     {
@@ -50,7 +87,7 @@ class StudentController extends Controller
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Show the form for editing the specified student.
      */
     public function edit(Student $student)
     {
@@ -58,7 +95,7 @@ class StudentController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * Update the specified student.
      */
     public function update(Request $request, Student $student)
     {
@@ -71,16 +108,20 @@ class StudentController extends Controller
 
         $student->update($validated);
 
-        return redirect()->route('students.index')->with('success', 'Student updated successfully.');
+        return redirect()
+            ->route('students.index')
+            ->with('success', 'Student updated successfully.');
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Remove the specified student.
      */
     public function destroy(Student $student)
     {
         $student->delete();
 
-        return redirect()->route('students.index')->with('success', 'Student deleted successfully.');
+        return redirect()
+            ->route('students.index')
+            ->with('success', 'Student deleted successfully.');
     }
 }
